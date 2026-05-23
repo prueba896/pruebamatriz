@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matriz de Peligros SST</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #ffffff;
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --border: #e8eaed;
+    --border-light: #f0f2f5;
+    --text-primary: #1a1d23;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --accent-hover: #1d4ed8;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --yellow: #f59e0b;
+    --yellow-bg: #fffbeb;
+    --yellow-border: #fde68a;
+    --green: #10b981;
+    --green-bg: #f0fdf4;
+    --green-border: #a7f3d0;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Header */
+  .header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+  }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .header-badge {
+    font-size: 11px;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Stats Bar */
+  .stats-bar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    gap: 0;
+  }
+
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 12px 0;
+    margin-right: 20px;
+    border-right: 1px solid var(--border-light);
+  }
+
+  .stat-item:last-child { border-right: none; }
+
+  .stat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stat-dot.red { background: var(--red); }
+  .stat-dot.yellow { background: var(--yellow); }
+  .stat-dot.green { background: var(--green); }
+  .stat-dot.total { background: var(--accent); }
+
+  .stat-label { color: var(--text-muted); font-size: 12px; }
+  .stat-value { font-weight: 600; font-size: 15px; }
+
+  /* Main layout */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  /* Input Panel */
+  .input-panel {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 16px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  input, select, textarea {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 9px 12px;
+    color: var(--text-primary);
+    background: var(--white);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  select { cursor: pointer; }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    align-items: center;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: var(--radius-xs);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text-primary);
+    border: 1.5px solid var(--border);
+  }
+
+  .btn-secondary:hover { background: var(--border-light); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+
+  .btn-outline:hover { background: var(--accent-light); }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Table */
+  .table-section {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .table-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    background: var(--bg);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.1s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafbfc; }
+
+  tbody td {
+    padding: 12px 14px;
+    vertical-align: top;
+  }
+
+  .td-area { color: var(--text-muted); font-size: 12px; }
+  .td-activity { font-weight: 500; }
+  .td-hazard { color: var(--text-secondary); max-width: 200px; }
+  .td-risk { font-size: 12.5px; color: var(--text-secondary); max-width: 180px; }
+  .td-controls { font-size: 12px; color: var(--text-secondary); max-width: 200px; }
+
+  /* Risk badges */
+  .risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .risk-alto {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid var(--red-border);
+  }
+
+  .risk-medio {
+    background: var(--yellow-bg);
+    color: #92400e;
+    border: 1px solid var(--yellow-border);
+  }
+
+  .risk-bajo {
+    background: var(--green-bg);
+    color: #065f46;
+    border: 1px solid var(--green-border);
+  }
+
+  .level-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .level-alto { background: var(--red-bg); color: var(--red); }
+  .level-medio { background: var(--yellow-bg); color: #92400e; }
+  .level-bajo { background: var(--green-bg); color: #065f46; }
+
+  /* Action buttons in table */
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover { background: var(--bg); color: var(--red); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-muted);
+  }
+
+  .empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  .empty-state p { font-size: 14px; }
+  .empty-state span { display: block; font-size: 12px; margin-top: 4px; }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text-primary);
+    color: white;
+    padding: 11px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 320px;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main { padding: 16px; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-bar { overflow-x: auto; }
+    .header-title { display: none; }
+  }
+
+  /* Row animation */
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .new-row { animation: rowIn 0.3s ease forwards; }
+
+  /* Consequence tag */
+  .consequence-tag {
+    display: inline-block;
+    background: #f3f4f6;
+    color: var(--text-secondary);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-top: 3px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Password Screen -->
+<div id="password-screen" style="display:none;position:fixed;inset:0;background:#f7f8fa;
+  z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div style="background:white;border:1px solid #e8eaed;border-radius:16px;padding:40px;
+    width:100%;max-width:380px;box-shadow:0 10px 25px rgba(0,0,0,0.08);text-align:center;">
+    <div style="width:48px;height:48px;background:#2563eb;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;font-size:22px;
+      margin:0 auto 16px;">🛡️</div>
+    <h2 style="font-size:18px;font-weight:600;color:#1a1d23;margin-bottom:6px;">
+      Matriz de Peligros SST
+    </h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:24px;">
+      Ingresa la contraseña para continuar
+    </p>
+    <input id="pwd-input" type="password" placeholder="Contraseña"
+      style="width:100%;font-family:inherit;font-size:14px;border:1.5px solid #e8eaed;
+      border-radius:8px;padding:10px 14px;outline:none;margin-bottom:8px;
+      transition:border-color 0.15s;"
+      onkeydown="if(event.key==='Enter')checkPassword()"
+      onfocus="this.style.borderColor='#2563eb'"
+      onblur="this.style.borderColor='#e8eaed'">
+    <div id="pwd-error" style="color:#ef4444;font-size:12px;margin-bottom:8px;
+      min-height:18px;"></div>
+    <button onclick="checkPassword()"
+      style="width:100%;padding:10px;background:#2563eb;color:white;border:none;
+      border-radius:8px;font-family:inherit;font-size:14px;font-weight:500;
+      cursor:pointer;">Entrar</button>
+    <p style="font-size:11px;color:#9ca3af;margin-top:16px;">GTC-45 / ISO 45001</p>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <div class="header-title">Matriz de Peligros SST</div>
+    </div>
+    <span class="header-badge">GTC-45 / ISO 45001</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-secondary" onclick="exportCSV()">
+      ⬇ Exportar CSV
+    </button>
+    <button class="btn btn-secondary" onclick="document.getElementById('inp-csv').click()">
+      ⬆ Importar CSV
+    </button>
+    <input type="file" id="inp-csv" accept=".csv" style="display:none" onchange="importCSV(event)">
+    <button class="btn btn-outline" onclick="clearAll()">
+      🗑 Limpiar
+    </button>
+  </div>
+</header>
+
+<!-- Stats Bar -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-dot total"></div>
+    <span class="stat-label">Total peligros</span>
+    <span class="stat-value" id="stat-total">0</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-dot red"></div>
+    <span class="stat-label">Riesgo Alto</span>
+    <span class="stat-value" id="stat-alto">0</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-dot yellow"></div>
+    <span class="stat-label">Riesgo Medio</span>
+    <span class="stat-value" id="stat-medio">0</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-dot green"></div>
+    <span class="stat-label">Riesgo Bajo</span>
+    <span class="stat-value" id="stat-bajo">0</span>
+  </div>
+</div>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Input Panel -->
+  <div class="input-panel">
+    <div class="panel-title">Registrar nuevo peligro</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Área / Proceso</label>
+        <input type="text" id="inp-area" placeholder="Ej: Producción, Bodega..." list="areas-list">
+        <datalist id="areas-list">
+          <option value="Producción">
+          <option value="Almacenamiento">
+          <option value="Oficinas">
+          <option value="Mantenimiento">
+          <option value="Logística">
+          <option value="Laboratorio">
+        </datalist>
+      </div>
+      <div class="form-group">
+        <label>Actividad / Tarea</label>
+        <input type="text" id="inp-actividad" placeholder="Ej: Operación de maquinaria...">
+      </div>
+      <div class="form-group">
+        <label>Tipo de peligro</label>
+        <select id="inp-tipo">
+          <option value="">Seleccionar tipo...</option>
+          <option value="Físico">⚡ Físico</option>
+          <option value="Químico">🧪 Químico</option>
+          <option value="Biológico">🦠 Biológico</option>
+          <option value="Ergonómico">🧍 Ergonómico</option>
+          <option value="Psicosocial">🧠 Psicosocial</option>
+          <option value="Mecánico">⚙️ Mecánico</option>
+          <option value="Eléctrico">⚡ Eléctrico</option>
+          <option value="Locativo">🏗️ Locativo</option>
+          <option value="Fenómeno natural">🌩️ Fenómeno natural</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group full">
+        <label>Descripción del peligro</label>
+        <textarea id="inp-descripcion" placeholder="Describe el peligro específico con el mayor detalle posible... La IA analizará automáticamente el riesgo, consecuencias y controles de seguridad."></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" id="btn-analizar" onclick="analizarPeligro()">
+        <span>✦</span> Analizar con IA
+      </button>
+      <button class="btn btn-secondary" onclick="agregarManual()">
+        + Agregar manual
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-section">
+    <div class="table-header">
+      <div>
+        <span class="table-title">Registro de peligros identificados</span>
+      </div>
+      <span class="table-count" id="table-count">0 registros</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Área</th>
+            <th>Actividad</th>
+            <th>Tipo</th>
+            <th>Peligro identificado</th>
+            <th>Riesgo asociado</th>
+            <th>Consecuencias</th>
+            <th>Probabilidad</th>
+            <th>Severidad</th>
+            <th>Nivel de riesgo</th>
+            <th>Controles propuestos</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tabla-body">
+          <tr id="empty-row">
+            <td colspan="12">
+              <div class="empty-state">
+                <div class="empty-icon">🛡️</div>
+                <p>No hay peligros registrados aún</p>
+                <span>Completa el formulario y haz clic en "Agregar" o "Analizar con IA"</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let registros = JSON.parse(localStorage.getItem('sst-registros') || '[]');
+let contador = registros.length ? Math.max(...registros.map(r => r.id)) : 0;
+
+function showToast(msg, icon = '✓') {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${icon}</span> ${msg}`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function updateStats() {
+  const total = registros.length;
+  const alto = registros.filter(r => r.nivel === 'Alto').length;
+  const medio = registros.filter(r => r.nivel === 'Medio').length;
+  const bajo = registros.filter(r => r.nivel === 'Bajo').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-alto').textContent = alto;
+  document.getElementById('stat-medio').textContent = medio;
+  document.getElementById('stat-bajo').textContent = bajo;
+  document.getElementById('table-count').textContent = `${total} registro${total !== 1 ? 's' : ''}`;
+}
+
+function getRiskClass(nivel) {
+  const map = { 'Alto': 'risk-alto', 'Medio': 'risk-medio', 'Bajo': 'risk-bajo' };
+  return map[nivel] || 'risk-bajo';
+}
+
+function getLevelClass(nivel) {
+  const map = { 'Alto': 'level-alto', 'Medio': 'level-medio', 'Bajo': 'level-bajo' };
+  return map[nivel] || 'level-bajo';
+}
+
+function getRiskDot(nivel) {
+  const map = { 'Alto': '🔴', 'Medio': '🟡', 'Bajo': '🟢' };
+  return map[nivel] || '⚪';
+}
+
+function renderTabla() {
+  const tbody = document.getElementById('tabla-body');
+  const emptyRow = document.getElementById('empty-row');
+
+  if (registros.length === 0) {
+    tbody.innerHTML = `
+      <tr id="empty-row">
+        <td colspan="12">
+          <div class="empty-state">
+            <div class="empty-icon">🛡️</div>
+            <p>No hay peligros registrados aún</p>
+            <span>Completa el formulario y haz clic en "Agregar" o "Analizar con IA"</span>
+          </div>
+        </td>
+      </tr>`;
+    return;
+  }
+
+  tbody.innerHTML = registros.map((r, i) => `
+    <tr class="${r.isNew ? 'new-row' : ''}">
+      <td><span style="color:var(--text-muted);font-size:12px;">${r.id}</span></td>
+      <td class="td-area">${r.area || '—'}</td>
+      <td class="td-activity">${r.actividad || '—'}</td>
+      <td><span style="font-size:12px;">${r.tipo || '—'}</span></td>
+      <td class="td-hazard">${r.peligro}</td>
+      <td class="td-risk">${r.riesgo}</td>
+      <td><div class="td-controls">${r.consecuencias}<br><span class="consequence-tag">${r.consecuencias_salud || ''}</span></div></td>
+      <td><span class="level-badge ${getLevelClass(r.probabilidad)}">${r.probabilidad}</span></td>
+      <td><span class="level-badge ${getLevelClass(r.severidad)}">${r.severidad}</span></td>
+      <td><span class="risk-badge ${getRiskClass(r.nivel)}">${getRiskDot(r.nivel)} ${r.nivel}</span></td>
+      <td class="td-controls" style="max-width:220px;font-size:12px;">${r.controles}</td>
+      <td>
+        <button class="btn-icon" onclick="eliminar(${r.id})" title="Eliminar">✕</button>
+      </td>
+    </tr>
+  `).join('');
+
+  // Remove isNew flag after render
+  registros.forEach(r => r.isNew = false);
+  updateStats();
+  guardar();
+}
+
+function eliminar(id) {
+  registros = registros.filter(r => r.id !== id);
+  renderTabla();
+  updateStats();
+  showToast('Registro eliminado', '🗑');
+}
+
+function guardar() {
+  localStorage.setItem('sst-registros', JSON.stringify(registros));
+}
+
+async function analizarPeligro() {
+  const descripcion = document.getElementById('inp-descripcion').value.trim();
+  if (!descripcion) {
+    showToast('Por favor describe el peligro primero', '⚠️');
+    return;
+  }
+
+  const btn = document.getElementById('btn-analizar');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner"></div> Analizando...`;
+
+  const area = document.getElementById('inp-area').value.trim();
+  const actividad = document.getElementById('inp-actividad').value.trim();
+  const tipo = document.getElementById('inp-tipo').value;
+
+  const prompt = `Eres un experto en Seguridad y Salud en el Trabajo (SST) basado en GTC-45 e ISO 45001.
+
+Analiza el siguiente peligro ocupacional y responde ÚNICAMENTE con un objeto JSON válido, sin texto adicional ni markdown:
+
+Área: ${area || 'No especificada'}
+Actividad: ${actividad || 'No especificada'}
+Tipo de peligro: ${tipo || 'No especificado'}
+Descripción: ${descripcion}
+
+Responde con exactamente este JSON:
+{
+  "peligro": "nombre corto del peligro identificado",
+  "riesgo": "riesgo asociado al peligro",
+  "consecuencias": "consecuencias potenciales para el trabajador",
+  "consecuencias_salud": "efecto en salud específico",
+  "probabilidad": "Alto|Medio|Bajo",
+  "severidad": "Alto|Medio|Bajo",
+  "nivel": "Alto|Medio|Bajo",
+  "controles": "medidas de control propuestas (jerarquía de controles)"
+}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content.map(c => c.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    contador++;
+    const nuevo = {
+      id: contador,
+      area, actividad, tipo,
+      ...result,
+      isNew: true
+    };
+
+    registros.unshift(nuevo);
+    renderTabla();
+    showToast('Peligro analizado y agregado ✓', '✦');
+
+    // Clear form
+    document.getElementById('inp-descripcion').value = '';
+    document.getElementById('inp-area').value = '';
+    document.getElementById('inp-actividad').value = '';
+    document.getElementById('inp-tipo').value = '';
+
+  } catch (err) {
+    console.error(err);
+    showToast('Error al analizar. Verifica tu conexión.', '⚠️');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>✦</span> Analizar con IA';
+  }
+}
+
+function agregarManual() {
+  const descripcion = document.getElementById('inp-descripcion').value.trim();
+  if (!descripcion) {
+    showToast('Por favor describe el peligro', '⚠️');
+    return;
+  }
+
+  contador++;
+  const nuevo = {
+    id: contador,
+    area: document.getElementById('inp-area').value.trim(),
+    actividad: document.getElementById('inp-actividad').value.trim(),
+    tipo: document.getElementById('inp-tipo').value,
+    peligro: descripcion,
+    riesgo: 'Por clasificar',
+    consecuencias: 'Por definir',
+    consecuencias_salud: '',
+    probabilidad: 'Medio',
+    severidad: 'Medio',
+    nivel: 'Medio',
+    controles: 'Por definir',
+    isNew: true
+  };
+
+  registros.unshift(nuevo);
+  renderTabla();
+  showToast('Registro agregado manualmente', '+');
+
+  document.getElementById('inp-descripcion').value = '';
+  document.getElementById('inp-area').value = '';
+  document.getElementById('inp-actividad').value = '';
+  document.getElementById('inp-tipo').value = '';
+}
+
+function importCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const text = e.target.result.replace(/^\uFEFF/, ''); // strip BOM
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) { showToast('El archivo está vacío', '⚠️'); return; }
+
+      // Parse header to map columns
+      const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+      const colMap = {
+        area:         headers.findIndex(h => h.includes('rea')),
+        actividad:    headers.findIndex(h => h.includes('actividad')),
+        tipo:         headers.findIndex(h => h.includes('tipo')),
+        peligro:      headers.findIndex(h => h.includes('peligro')),
+        riesgo:       headers.findIndex(h => h.includes('riesgo')),
+        consecuencias:headers.findIndex(h => h.includes('consecuencia')),
+        probabilidad: headers.findIndex(h => h.includes('probabilidad')),
+        severidad:    headers.findIndex(h => h.includes('severidad')),
+        nivel:        headers.findIndex(h => h.includes('nivel')),
+        controles:    headers.findIndex(h => h.includes('control')),
+      };
+
+      function parseCSVLine(line) {
+        const result = [];
+        let cur = '', inQuote = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQuote = !inQuote; }
+          else if (ch === ',' && !inQuote) { result.push(cur); cur = ''; }
+          else { cur += ch; }
+        }
+        result.push(cur);
+        return result.map(v => v.replace(/^"|"$/g, '').trim());
+      }
+
+      const importados = lines.slice(1).map((line, i) => {
+        const cols = parseCSVLine(line);
+        const get = (idx) => idx >= 0 ? (cols[idx] || '') : '';
+        return {
+          id: Date.now() + i,
+          area:          get(colMap.area),
+          actividad:     get(colMap.actividad),
+          tipo:          get(colMap.tipo),
+          peligro:       get(colMap.peligro) || 'Sin nombre',
+          riesgo:        get(colMap.riesgo) || '—',
+          consecuencias: get(colMap.consecuencias) || '—',
+          consecuencias_salud: '',
+          probabilidad:  get(colMap.probabilidad) || 'Medio',
+          severidad:     get(colMap.severidad) || 'Medio',
+          nivel:         get(colMap.nivel) || 'Medio',
+          controles:     get(colMap.controles) || '—',
+          isNew: true
+        };
+      });
+
+      const modo = registros.length > 0
+        ? confirm(`Ya tienes ${registros.length} registros.\n\nAceptar = agregar los ${importados.length} nuevos\nCancelar = reemplazar todo`)
+        : false;
+
+      if (modo) {
+        // Append, reassign IDs
+        contador = registros.length ? Math.max(...registros.map(r => r.id)) : 0;
+        importados.forEach(r => { contador++; r.id = contador; });
+        registros = [...importados, ...registros];
+      } else {
+        registros = importados;
+        contador = importados.length;
+        importados.forEach((r, i) => r.id = i + 1);
+      }
+
+      renderTabla();
+      showToast(`${importados.length} registros importados correctamente`, '⬆');
+    } catch (err) {
+      console.error(err);
+      showToast('Error al leer el CSV. Verifica el formato.', '⚠️');
+    }
+    // Reset input so same file can be re-imported
+    event.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function exportCSV() {
+  if (registros.length === 0) {
+    showToast('No hay registros para exportar', '⚠️');
+    return;
+  }
+
+  const headers = ['#','Área','Actividad','Tipo','Peligro','Riesgo','Consecuencias','Probabilidad','Severidad','Nivel de Riesgo','Controles'];
+  const rows = registros.map(r => [
+    r.id, r.area, r.actividad, r.tipo,
+    r.peligro, r.riesgo, r.consecuencias,
+    r.probabilidad, r.severidad, r.nivel, r.controles
+  ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
+
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `matriz-peligros-sst-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exportado correctamente', '⬇');
+}
+
+function clearAll() {
+  if (registros.length === 0) return;
+  if (!confirm(`¿Eliminar los ${registros.length} registros? Esta acción no se puede deshacer.`)) return;
+  registros = [];
+  contador = 0;
+  localStorage.removeItem('sst-registros');
+  renderTabla();
+  updateStats();
+  showToast('Matriz limpiada', '🗑');
+}
+
+// ── PASSWORD ──────────────────────────────────────────────────────────────
+const APP_HASH = '0d9d09e157f7c29a43c02e57f081915d6fe2f10da1710672086f8ad73bb95cb2';
+
+async function hashString(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkPassword() {
+  const input = document.getElementById('pwd-input').value;
+  const hashed = await hashString(input);
+  if (hashed === APP_HASH) {
+    localStorage.setItem('sst-auth', 'ok');
+    document.getElementById('password-screen').style.display = 'none';
+  } else {
+    const err = document.getElementById('pwd-error');
+    err.textContent = 'Contraseña incorrecta. Intenta de nuevo.';
+    document.getElementById('pwd-input').value = '';
+    document.getElementById('pwd-input').focus();
+    setTimeout(() => err.textContent = '', 3000);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Show password screen if not authenticated
+  if (localStorage.getItem('sst-auth') !== 'ok') {
+    document.getElementById('password-screen').style.display = 'flex';
+    setTimeout(() => document.getElementById('pwd-input').focus(), 100);
+  }
+  renderTabla();
+  updateStats();
+});
+</script>
+</body>
+</html>
