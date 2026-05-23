@@ -750,7 +750,194 @@ function guardar() {
   localStorage.setItem('sst-registros', JSON.stringify(registros));
 }
 
-async function analizarPeligro() {
+// ══════════════════════════════════════════════════════════════
+//  MOTOR DE ANÁLISIS SST — GTC-45 / ISO 45001
+//  Sin API externa. Funciona 100% offline.
+// ══════════════════════════════════════════════════════════════
+const BASE_SST = [
+  // FÍSICOS
+  { keys:['ruido','decibel','db','sonido','auditivo'], tipo:'Físico',
+    peligro:'Exposición a ruido excesivo', riesgo:'Hipoacusia / pérdida auditiva inducida por ruido',
+    consecuencias:'Daño irreversible al sistema auditivo, sordera parcial o total',
+    consecuencias_salud:'Hipoacusia neurosensorial', prob:'Alto', sev:'Alto',
+    controles:'1. Eliminación/sustitución de maquinaria ruidosa. 2. Aislamientos acústicos. 3. Rotación de personal. 4. EPP: protectores auditivos (tapones o copa) con NRR ≥ 25 dB.' },
+  { keys:['vibrac','temblor','oscilac'], tipo:'Físico',
+    peligro:'Exposición a vibraciones mecánicas', riesgo:'Trastornos musculoesqueléticos por vibración',
+    consecuencias:'Daño en articulaciones, síndrome de Raynaud, lumbalgia',
+    consecuencias_salud:'Síndrome de vibración mano-brazo o cuerpo entero', prob:'Medio', sev:'Medio',
+    controles:'1. Herramientas antivibratorias. 2. Pausas activas cada 30 min. 3. Guantes antivibratorios. 4. Vigilancia médica periódica.' },
+  { keys:['calor','temperatura alta','horno','fundic','térmic','quemadura','llama','fuego','incendio'], tipo:'Físico',
+    peligro:'Exposición a altas temperaturas / fuente de calor', riesgo:'Golpe de calor, quemaduras, incendio',
+    consecuencias:'Quemaduras de primer, segundo o tercer grado, colapso térmico, muerte',
+    consecuencias_salud:'Quemaduras, golpe de calor, deshidratación severa', prob:'Alto', sev:'Alto',
+    controles:'1. Sistemas de ventilación y climatización. 2. Barreras térmicas y apantallamientos. 3. Hidratación frecuente. 4. EPP: ropa ignífuga, guantes térmicos, careta.' },
+  { keys:['frio','congel','baja temperatura','refrigerac'], tipo:'Físico',
+    peligro:'Exposición a bajas temperaturas', riesgo:'Hipotermia, lesiones por frío',
+    consecuencias:'Hipotermia, congelamiento de extremidades, disminución de reflejos',
+    consecuencias_salud:'Hipotermia, sabañones, criogénicas', prob:'Medio', sev:'Medio',
+    controles:'1. Aislamientos térmicos en el área. 2. Rotación de turnos en ambientes fríos. 3. EPP: ropa térmica, guantes y botas para frío.' },
+  { keys:['radiacion','rayos','uv','ultravioleta','solar','laser','ionizante'], tipo:'Físico',
+    peligro:'Exposición a radiaciones', riesgo:'Daño cutáneo, ocular o celular por radiación',
+    consecuencias:'Cáncer de piel, cataratas, daño celular, quemaduras',
+    consecuencias_salud:'Dermatitis actínica, cáncer de piel, lesiones oculares', prob:'Medio', sev:'Alto',
+    controles:'1. Blindajes y pantallas protectoras. 2. Señalización de zonas de riesgo. 3. EPP: gafas UV, protector solar, ropa de protección. 4. Dosimetría periódica.' },
+  { keys:['iluminac','luz','oscur','brillo','deslumbr'], tipo:'Físico',
+    peligro:'Condiciones deficientes de iluminación', riesgo:'Fatiga visual, accidentes por mala visibilidad',
+    consecuencias:'Fatiga ocular, cefalea, errores operacionales, caídas',
+    consecuencias_salud:'Astenopía, cefalea tensional', prob:'Medio', sev:'Medio',
+    controles:'1. Rediseño del sistema de iluminación (mínimo 500 lux en zonas de trabajo fino). 2. Mantenimiento preventivo de luminarias. 3. Uso de iluminación localizada.' },
+  // QUÍMICOS
+  { keys:['quimic','solvente','product quimic','sustancia','reactivo','ácido','base','corrosiv'], tipo:'Químico',
+    peligro:'Manipulación de sustancias químicas peligrosas', riesgo:'Intoxicación, quemadura química, explosión',
+    consecuencias:'Quemaduras químicas, intoxicación aguda o crónica, daño a órganos internos',
+    consecuencias_salud:'Dermatitis de contacto, intoxicación sistémica, insuficiencia renal/hepática', prob:'Alto', sev:'Alto',
+    controles:'1. Sustitución por productos menos peligrosos. 2. Sistemas cerrados de manipulación. 3. Ventilación localizada. 4. EPP: guantes de nitrilo, gafas, careta, delantal. 5. Hojas de seguridad (SDS) accesibles.' },
+  { keys:['gas','vapor','humo','polvo','partícula','aerosol','inhalac'], tipo:'Químico',
+    peligro:'Inhalación de gases, vapores o partículas', riesgo:'Enfermedad respiratoria ocupacional',
+    consecuencias:'Bronquitis crónica, asma ocupacional, neumoconiosis, cáncer pulmonar',
+    consecuencias_salud:'Silicosis, asbestosis, asma ocupacional, EPOC', prob:'Alto', sev:'Alto',
+    controles:'1. Ventilación general y localizada. 2. Sustitución de materiales generadores de polvo. 3. Procesos húmedos. 4. EPP: respirador con filtro adecuado según agente. 5. Monitoreo ambiental periódico.' },
+  { keys:['plaguicida','pesticida','herbicida','fungicida','insecticida'], tipo:'Químico',
+    peligro:'Exposición a plaguicidas', riesgo:'Intoxicación por plaguicidas',
+    consecuencias:'Intoxicación aguda o crónica, daño neurológico, cáncer',
+    consecuencias_salud:'Síndrome colinérgico, neuropatía periférica, hepatotoxicidad', prob:'Alto', sev:'Alto',
+    controles:'1. Uso de plaguicidas de menor toxicidad. 2. Capacitación en manejo seguro. 3. EPP completo: traje, guantes, mascarilla, gafas. 4. Duchas de emergencia. 5. Vigilancia biológica.' },
+  // BIOLÓGICOS
+  { keys:['biológ','virus','bacteria','hongo','microorganism','infeccion','contamin biológ','sangre','fluido'], tipo:'Biológico',
+    peligro:'Exposición a agentes biológicos', riesgo:'Infección, enfermedad transmisible',
+    consecuencias:'Enfermedades infecciosas, sepsis, muerte',
+    consecuencias_salud:'Hepatitis B/C, VIH, tuberculosis, COVID-19', prob:'Medio', sev:'Alto',
+    controles:'1. Vacunación del personal expuesto. 2. Procedimientos de bioseguridad. 3. EPP: guantes, mascarilla N95, bata. 4. Manejo adecuado de residuos biológicos. 5. Lavado de manos frecuente.' },
+  { keys:['animal','mordedura','picadura','serpiente','insecto','abejas','roedor'], tipo:'Biológico',
+    peligro:'Exposición a animales o vectores', riesgo:'Mordedura, picadura, zoonosis',
+    consecuencias:'Infecciones, envenenamiento, reacciones alérgicas graves',
+    consecuencias_salud:'Rabia, leptospirosis, anafilaxia', prob:'Medio', sev:'Alto',
+    controles:'1. Control de vectores en el área. 2. EPP: botas, guantes, ropa de protección. 3. Protocolo de atención ante mordedura/picadura. 4. Vacunación antirrábica si aplica.' },
+  // ERGONÓMICOS
+  { keys:['ergon','postura','espalda','lumbar','columna','sedentario','sentado','pantalla','computador','monitor'], tipo:'Ergonómico',
+    peligro:'Trabajo en postura estática prolongada / uso de pantallas', riesgo:'Trastornos musculoesqueléticos',
+    consecuencias:'Lumbalgia, cervicalgia, síndrome del túnel carpiano, fatiga visual',
+    consecuencias_salud:'Lumbalgia crónica, síndrome de túnel carpiano, tensión cervical', prob:'Alto', sev:'Medio',
+    controles:'1. Ajuste ergonómico del puesto de trabajo. 2. Pausas activas cada 45-60 min. 3. Capacitación en higiene postural. 4. Silla ergonómica y monitor a nivel de los ojos.' },
+  { keys:['carga','levantamiento','peso','esfuerzo físico','manipulac manual','jalar','empujar'], tipo:'Ergonómico',
+    peligro:'Manipulación manual de cargas', riesgo:'Lesiones musculoesqueléticas por sobreesfuerzo',
+    consecuencias:'Hernias discales, lesiones de hombro, lumbalgia aguda',
+    consecuencias_salud:'Hernia discal, desgarro muscular, tendinitis', prob:'Alto', sev:'Alto',
+    controles:'1. Mecanización del manejo de cargas. 2. Límite de carga: máx 25 kg hombres / 12.5 kg mujeres. 3. Capacitación en técnicas de levantamiento. 4. Trabajo en equipo para cargas pesadas. 5. Faja lumbar si aplica.' },
+  { keys:['repetitiv','movimiento repetido','ciclo corto','cadena','ensamble'], tipo:'Ergonómico',
+    peligro:'Movimientos repetitivos', riesgo:'Trastornos por trauma acumulativo',
+    consecuencias:'Tendinitis, bursitis, síndrome del túnel carpiano',
+    consecuencias_salud:'Epicondilitis, tenosinovitis, síndrome del manguito rotador', prob:'Alto', sev:'Medio',
+    controles:'1. Rotación de tareas. 2. Pausas de recuperación cada 30 min. 3. Herramientas ergonómicas. 4. Vigilancia médica de miembros superiores.' },
+  // PSICOSOCIALES
+  { keys:['estrés','presion','carga laboral','turno','nocturno','jornada','burnout','agotamiento'], tipo:'Psicosocial',
+    peligro:'Estrés laboral / sobrecarga de trabajo', riesgo:'Síndrome de burnout, trastornos psicológicos',
+    consecuencias:'Agotamiento, ansiedad, depresión, errores por fatiga, accidentes',
+    consecuencias_salud:'Síndrome de burnout, trastorno de ansiedad, depresión', prob:'Alto', sev:'Medio',
+    controles:'1. Redistribución de cargas de trabajo. 2. Programa de bienestar laboral. 3. Pausas y descansos reglamentarios. 4. Apoyo psicológico. 5. Evaluación periódica de clima laboral.' },
+  { keys:['acoso','hostigamiento','violencia','maltrato','discriminac'], tipo:'Psicosocial',
+    peligro:'Acoso o violencia laboral', riesgo:'Daño psicológico severo',
+    consecuencias:'Trastornos de ansiedad, depresión, abandono laboral',
+    consecuencias_salud:'Trastorno de estrés postraumático, depresión mayor', prob:'Medio', sev:'Alto',
+    controles:'1. Política de tolerancia cero al acoso. 2. Canal confidencial de denuncias. 3. Protocolo de atención a víctimas. 4. Capacitación en convivencia laboral.' },
+  // MECÁNICOS
+  { keys:['maquinaria','máquina','equipo','prensa','torno','cortadora','sierra','triturador','atrapamiento'], tipo:'Mecánico',
+    peligro:'Contacto con partes móviles de maquinaria', riesgo:'Atrapamiento, aplastamiento, amputación',
+    consecuencias:'Amputaciones, fracturas, aplastamiento de extremidades, muerte',
+    consecuencias_salud:'Amputación traumática, fractura expuesta, trauma severo', prob:'Medio', sev:'Alto',
+    controles:'1. Guardas de seguridad en todas las partes móviles. 2. Procedimiento de bloqueo/etiquetado (LOTO). 3. Capacitación en operación segura. 4. Mantenimiento preventivo. 5. EPP: guantes anticorte, gafas.' },
+  { keys:['herramienta','corte','cuchillo','bisturí','golpe','martillo','cincel','impacto'], tipo:'Mecánico',
+    peligro:'Uso de herramientas manuales o de corte', riesgo:'Golpes, cortes, laceraciones',
+    consecuencias:'Cortes, laceraciones, fracturas, pérdida de dedos',
+    consecuencias_salud:'Laceración profunda, fractura de mano, tendinitis por impacto', prob:'Medio', sev:'Medio',
+    controles:'1. Herramientas en buen estado y adecuadas para la tarea. 2. Capacitación en uso seguro. 3. EPP: guantes anticorte, gafas de seguridad. 4. Almacenamiento seguro de herramientas.' },
+  { keys:['caída','altura','andamio','escalera','techo','desnivel','resbalón','piso mojado'], tipo:'Mecánico',
+    peligro:'Riesgo de caída a distinto nivel o mismo nivel', riesgo:'Caída con lesiones por trauma',
+    consecuencias:'Fracturas, traumatismo craneoencefálico, lesión medular, muerte',
+    consecuencias_salud:'TCE, fractura de cadera/columna, politraumatismo', prob:'Alto', sev:'Alto',
+    controles:'1. Barandillas y líneas de vida en alturas > 1.5 m. 2. Arnés de seguridad certificado. 3. Antideslizantes en pisos. 4. Señalización de desniveles. 5. Permiso de trabajo en alturas.' },
+  { keys:['vehiculo','transporte','conduccion','montacargas','vehiculo','colisión','atropello'], tipo:'Mecánico',
+    peligro:'Tránsito de vehículos o maquinaria móvil', riesgo:'Atropello, colisión, volcamiento',
+    consecuencias:'Politraumatismo, fractura, aplastamiento, muerte',
+    consecuencias_salud:'Politraumatismo grave, TCE, fractura multiple', prob:'Medio', sev:'Alto',
+    controles:'1. Separación de vías peatonales y vehiculares. 2. Límites de velocidad internos. 3. Señalización vial interna. 4. Revisión técnica de vehículos. 5. EPP: chaleco reflectivo, casco.' },
+  // ELÉCTRICOS
+  { keys:['electr','voltaje','corriente','cable','panel','tablero','enchufe','corto circuito','descarga'], tipo:'Eléctrico',
+    peligro:'Contacto con energía eléctrica', riesgo:'Electrocución, quemadura eléctrica, incendio',
+    consecuencias:'Paro cardiorrespiratorio, quemaduras graves, muerte',
+    consecuencias_salud:'Fibrilación ventricular, quemaduras de tercer grado, daño neurológico', prob:'Medio', sev:'Alto',
+    controles:'1. Instalaciones eléctricas certificadas y mantenidas. 2. Procedimiento LOTO eléctrico. 3. Trabajo en caliente solo por personal certificado. 4. EPP dieléctrico: guantes, botas, casco. 5. Puesta a tierra.' },
+  // LOCATIVOS
+  { keys:['orden','aseo','limpieza','desorden','obstáculo','almacenamient','estantería','bodega'], tipo:'Locativo',
+    peligro:'Deficientes condiciones de orden y aseo', riesgo:'Caídas, golpes, incendios por acumulación',
+    consecuencias:'Caídas, golpes, torceduras, incendios',
+    consecuencias_salud:'Esguince, contusión, fractura menor', prob:'Alto', sev:'Medio',
+    controles:'1. Programa 5S de orden y aseo. 2. Señalización de pasillos y salidas. 3. Capacitación en orden en el puesto de trabajo. 4. Inspecciones periódicas de orden.' },
+  { keys:['estructur','edificio','techo','pared','grieta','colapso','derrumbe','sismo'], tipo:'Locativo',
+    peligro:'Deficiencias estructurales o riesgo sísmico', riesgo:'Colapso estructural',
+    consecuencias:'Aplastamiento, trauma severo, muerte',
+    consecuencias_salud:'Politraumatismo, aplastamiento, asfixia', prob:'Bajo', sev:'Alto',
+    controles:'1. Inspecciones estructurales periódicas. 2. Plan de emergencias y evacuación. 3. Señalización de rutas de evacuación. 4. Simulacros de evacuación. 5. Zonas de encuentro definidas.' },
+];
+
+function analizarConMotorSST(descripcion, tipo) {
+  const texto = (descripcion + ' ' + tipo).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  let mejorCoincidencia = null;
+  let maxScore = 0;
+
+  for (const regla of BASE_SST) {
+    let score = 0;
+    for (const kw of regla.keys) {
+      const kwNorm = kw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (texto.includes(kwNorm)) score += 2;
+      else if (texto.split(' ').some(w => kwNorm.startsWith(w.substring(0, 4)) && w.length > 3)) score += 1;
+    }
+    // Bonus si el tipo coincide
+    if (tipo && regla.tipo.toLowerCase() === tipo.toLowerCase()) score += 1;
+    if (score > maxScore) { maxScore = score; mejorCoincidencia = regla; }
+  }
+
+  // Si no hay coincidencia clara, usar análisis genérico por tipo
+  if (!mejorCoincidencia || maxScore === 0) {
+    mejorCoincidencia = analizarGenericoPorTipo(tipo, descripcion);
+  }
+
+  // Calcular nivel automáticamente
+  const nivelMap = { 'Alto-Alto':'Alto','Alto-Medio':'Alto','Medio-Alto':'Alto',
+    'Medio-Medio':'Medio','Bajo-Medio':'Bajo','Medio-Bajo':'Bajo','Bajo-Bajo':'Bajo',
+    'Alto-Bajo':'Medio','Bajo-Alto':'Medio' };
+  const nivel = nivelMap[`${mejorCoincidencia.prob}-${mejorCoincidencia.sev}`] || 'Medio';
+
+  return {
+    peligro: mejorCoincidencia.peligro,
+    riesgo: mejorCoincidencia.riesgo,
+    consecuencias: mejorCoincidencia.consecuencias,
+    consecuencias_salud: mejorCoincidencia.consecuencias_salud,
+    probabilidad: mejorCoincidencia.prob,
+    severidad: mejorCoincidencia.sev,
+    nivel: nivel,
+    controles: mejorCoincidencia.controles
+  };
+}
+
+function analizarGenericoPorTipo(tipo, descripcion) {
+  const genericos = {
+    'Físico':       { peligro:`Peligro físico: ${descripcion.substring(0,50)}`, riesgo:'Lesión física al trabajador', consecuencias:'Lesiones de diversa gravedad según exposición', consecuencias_salud:'Lesión física aguda o crónica', prob:'Medio', sev:'Medio', controles:'1. Evaluación detallada del peligro. 2. Controles de ingeniería. 3. EPP adecuado. 4. Capacitación al personal.' },
+    'Químico':      { peligro:`Exposición química: ${descripcion.substring(0,50)}`, riesgo:'Intoxicación o daño por agente químico', consecuencias:'Daño a órganos según vía de entrada y agente', consecuencias_salud:'Intoxicación aguda o crónica', prob:'Medio', sev:'Alto', controles:'1. Identificar agente químico. 2. Consultar SDS. 3. Ventilación adecuada. 4. EPP: guantes, mascarilla, gafas.' },
+    'Biológico':    { peligro:`Riesgo biológico: ${descripcion.substring(0,50)}`, riesgo:'Infección o enfermedad transmisible', consecuencias:'Enfermedad infecciosa de diversa gravedad', consecuencias_salud:'Infección aguda o crónica', prob:'Medio', sev:'Alto', controles:'1. Vacunación. 2. EPP de barrera. 3. Higiene de manos. 4. Manejo de residuos biológicos.' },
+    'Ergonómico':   { peligro:`Riesgo ergonómico: ${descripcion.substring(0,50)}`, riesgo:'Trastorno musculoesquelético', consecuencias:'Dolor, lesión músculo-esquelética, incapacidad', consecuencias_salud:'Lesión musculoesquelética relacionada con el trabajo', prob:'Alto', sev:'Medio', controles:'1. Evaluación ergonómica del puesto. 2. Pausas activas. 3. Ajuste de herramientas y equipos. 4. Capacitación en higiene postural.' },
+    'Psicosocial':  { peligro:`Factor psicosocial: ${descripcion.substring(0,50)}`, riesgo:'Trastorno mental o del comportamiento', consecuencias:'Estrés, ansiedad, depresión, bajo rendimiento', consecuencias_salud:'Trastorno de ansiedad, depresión, burnout', prob:'Medio', sev:'Medio', controles:'1. Batería de riesgo psicosocial. 2. Programa de bienestar. 3. Apoyo psicológico. 4. Mejora del clima laboral.' },
+    'Mecánico':     { peligro:`Riesgo mecánico: ${descripcion.substring(0,50)}`, riesgo:'Lesión por energía mecánica', consecuencias:'Cortes, golpes, fracturas, atrapamiento', consecuencias_salud:'Trauma mecánico agudo', prob:'Medio', sev:'Alto', controles:'1. Guardas de seguridad. 2. Procedimientos de trabajo seguro. 3. EPP adecuado. 4. Mantenimiento preventivo.' },
+    'Eléctrico':    { peligro:`Riesgo eléctrico: ${descripcion.substring(0,50)}`, riesgo:'Electrocución o quemadura eléctrica', consecuencias:'Paro cardíaco, quemaduras, muerte', consecuencias_salud:'Electrocución, quemadura eléctrica', prob:'Medio', sev:'Alto', controles:'1. Instalaciones certificadas. 2. LOTO eléctrico. 3. EPP dieléctrico. 4. Personal calificado.' },
+    'Locativo':     { peligro:`Condición locativa: ${descripcion.substring(0,50)}`, riesgo:'Caída, golpe o colapso', consecuencias:'Caídas, golpes, fracturas', consecuencias_salud:'Trauma por caída o golpe', prob:'Medio', sev:'Medio', controles:'1. Inspecciones de instalaciones. 2. Mantenimiento preventivo. 3. Señalización. 4. Orden y aseo.' },
+    'Fenómeno natural': { peligro:`Fenómeno natural: ${descripcion.substring(0,50)}`, riesgo:'Daño por evento natural', consecuencias:'Lesiones, daños materiales, muerte', consecuencias_salud:'Trauma por evento natural', prob:'Bajo', sev:'Alto', controles:'1. Plan de emergencias. 2. Simulacros. 3. Señalización de evacuación. 4. Estructuras reforzadas.' },
+  };
+  return genericos[tipo] || genericos['Mecánico'];
+}
+
+function analizarPeligro() {
   const descripcion = document.getElementById('inp-descripcion').value.trim();
   if (!descripcion) {
     showToast('Por favor describe el peligro primero', '⚠️');
@@ -765,68 +952,26 @@ async function analizarPeligro() {
   const actividad = document.getElementById('inp-actividad').value.trim();
   const tipo = document.getElementById('inp-tipo').value;
 
-  const prompt = `Eres un experto en Seguridad y Salud en el Trabajo (SST) basado en GTC-45 e ISO 45001.
-
-Analiza el siguiente peligro ocupacional y responde ÚNICAMENTE con un objeto JSON válido, sin texto adicional ni markdown:
-
-Área: ${area || 'No especificada'}
-Actividad: ${actividad || 'No especificada'}
-Tipo de peligro: ${tipo || 'No especificado'}
-Descripción: ${descripcion}
-
-Responde con exactamente este JSON:
-{
-  "peligro": "nombre corto del peligro identificado",
-  "riesgo": "riesgo asociado al peligro",
-  "consecuencias": "consecuencias potenciales para el trabajador",
-  "consecuencias_salud": "efecto en salud específico",
-  "probabilidad": "Alto|Medio|Bajo",
-  "severidad": "Alto|Medio|Bajo",
-  "nivel": "Alto|Medio|Bajo",
-  "controles": "medidas de control propuestas (jerarquía de controles)"
-}`;
-
-  try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-
-    const data = await response.json();
-    const text = data.content.map(c => c.text || '').join('');
-    const clean = text.replace(/```json|```/g, '').trim();
-    const result = JSON.parse(clean);
-
-    contador++;
-    const nuevo = {
-      id: contador,
-      area, actividad, tipo,
-      ...result,
-      isNew: true
-    };
-
-    registros.unshift(nuevo);
-    renderTabla();
-    showToast('Peligro analizado y agregado ✓', '✦');
-
-    // Clear form
-    document.getElementById('inp-descripcion').value = '';
-    document.getElementById('inp-area').value = '';
-    document.getElementById('inp-actividad').value = '';
-    document.getElementById('inp-tipo').value = '';
-
-  } catch (err) {
-    console.error(err);
-    showToast('Error al analizar. Verifica tu conexión.', '⚠️');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<span>✦</span> Analizar con IA';
-  }
+  // Pequeño delay para mostrar el spinner
+  setTimeout(() => {
+    try {
+      const result = analizarConMotorSST(descripcion, tipo);
+      contador++;
+      const nuevo = { id: contador, area, actividad, tipo, ...result, isNew: true };
+      registros.unshift(nuevo);
+      renderTabla();
+      showToast('Peligro analizado y registrado ✓', '✦');
+      document.getElementById('inp-descripcion').value = '';
+      document.getElementById('inp-area').value = '';
+      document.getElementById('inp-actividad').value = '';
+      document.getElementById('inp-tipo').value = '';
+    } catch(err) {
+      showToast('Error al analizar. Intenta de nuevo.', '⚠️');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>✦</span> Analizar';
+    }
+  }, 600);
 }
 
 function agregarManual() {
